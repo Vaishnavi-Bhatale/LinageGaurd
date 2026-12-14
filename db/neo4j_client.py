@@ -1,19 +1,27 @@
-from neo4j import GraphDatabase
+import hashlib
 import os
-import uuid
-from datetime import datetime
+from datetime import datetime, timezone
+
 from dotenv import load_dotenv
+from neo4j import GraphDatabase
 
 load_dotenv()
 
 URI = os.getenv("NEO4J_URI")
-USERNAME = os.getenv("NEO4J_USERNAME")
+USERNAME = os.getenv("NEO4J_USERNAME") or os.getenv("NEO4J_USER")
 PASSWORD = os.getenv("NEO4J_PASSWORD")
 
 if not all([URI, USERNAME, PASSWORD]):
     raise RuntimeError("Missing Neo4j credentials in .env")
 
 driver = GraphDatabase.driver(URI, auth=(USERNAME, PASSWORD))
+
+
+# ---------- connection / schema ----------
+
+def verify_connection():
+    driver.verify_connectivity()
+    return True
 
 
 def test_connection():
@@ -23,67 +31,107 @@ def test_connection():
             print(record["message"])
 
 
-def add_query_to_graph(raw_sql, operation, table, columns):
-    query_id = str(uuid.uuid4())
-    timestamp = datetime.now().isoformat()
-
-    # Fixed constants (never user input), because Cypher can't parameterize relationship types
-    edge = "READS" if operation == "SELECT" else "MODIFIES"
-
+def setup_schema():
+    """Uniqueness constraints (safe to run repeatedly)."""
+    statements = [
+        "CREATE CONSTRAINT agent_id IF NOT EXISTS FOR (a:Agent) REQUIRE a.id IS UNIQUE",
+        "CREATE CONSTRAINT query_id IF NOT EXISTS FOR (q:Query) REQUIRE q.id IS UNIQUE",
+        "CREATE CONSTRAINT table_name IF NOT EXISTS FOR (t:Table) REQUIRE t.name IS UNIQUE",
+        "CREATE CONSTRAINT column_fqn IF NOT EXISTS FOR (c:Column) REQUIRE c.fqn IS UNIQUE",
+    ]
     with driver.session() as session:
-        # Query node (always new)
-        session.run(
-            "CREATE (q:Query {id: $id, raw_sql: $sql, operation: $op, timestamp: $ts})",
-            id=query_id, sql=raw_sql, op=operation, ts=timestamp
-        )
+        for stmt in statements:
+            session.run(stmt)
 
-        # Table node (reuse if it exists) + Query -> Table
-        session.run("MERGE (t:Table {name: $table})", table=table)
-        session.run(
-            """
-            MATCH (q:Query {id: $id}), (t:Table {name: $table})
-            CREATE (q)-[:TOUCHES]->(t)
-            """,
-            id=query_id, table=table
-        )
 
-        # Column nodes + Table -> Column + Query -> Column
-        for col in columns:
-            session.run(
-                """
-                MATCH (t:Table {name: $table})
-                MERGE (c:Column {name: $col, table_name: $table})
-                MERGE (t)-[:HAS_COLUMN]->(c)
-                """,
-                col=col, table=table
-            )
-            session.run(
-                f"""
-                MATCH (q:Query {{id: $id}}), (c:Column {{name: $col, table_name: $table}})
-                CREATE (q)-[:{edge}]->(c)
-                """,
-                id=query_id, col=col, table=table
-            )
+def reset_graph():
+    """Wipe everything. Dev/demo only."""
+    with driver.session() as session:
+        session.run("MATCH (n) DETACH DELETE n")
 
+
+# ---------- writes ----------
+
+_ADD_QUERY = """
+MERGE (a:Agent {id: $agent_id})
+MERGE (q:Query {id: $qid})
+  ON CREATE SET q.raw_sql = $raw_sql,
+                q.operation = $operation,
+                q.timestamp = $ts,
+                q.agent_id = $agent_id
+MERGE (a)-[:EXECUTED]->(q)
+MERGE (t:Table {name: $table})
+MERGE (q)-[:TOUCHES]->(t)
+WITH q, t
+UNWIND $columns AS col
+  MERGE (c:Column {fqn: $table + '.' + col})
+    ON CREATE SET c.name = col, c.table_name = $table
+  MERGE (t)-[:HAS_COLUMN]->(c)
+  MERGE (q)-[:__EDGE__]->(c)
+"""
+
+_DELETE_ALL_COLUMNS = """
+MATCH (q:Query {id: $qid}), (c:Column {table_name: $table})
+MERGE (q)-[:MODIFIES]->(c)
+"""
+
+
+def _query_id(raw_sql, agent_id, ts):
+    key = f"{raw_sql}|{agent_id}|{ts.isoformat()}"
+    return hashlib.sha1(key.encode()).hexdigest()[:16]
+
+
+def add_query_to_graph(raw_sql, operation, table, columns,
+                       agent_id="unknown", timestamp=None):
+    """Write one query into the lineage graph.
+
+    Same (raw_sql, agent_id, timestamp) -> same Query node, so re-seeding is safe.
+    """
+    ts = timestamp or datetime.now(timezone.utc)
+    qid = _query_id(raw_sql, agent_id, ts)
+
+    # Fixed constants (never user input): Cypher can't parameterize relationship types
+    edge = "READS" if operation == "SELECT" else "MODIFIES"
+    cypher = _ADD_QUERY.replace("__EDGE__", edge)
+
+    params = {
+        "agent_id": agent_id, "qid": qid, "raw_sql": raw_sql,
+        "operation": operation, "ts": ts, "table": table,
+        "columns": list(columns or []),
+    }
+
+    def work(tx):
+        tx.run(cypher, **params).consume()
         # A DELETE removes whole rows, so it modifies every known column of the table
         if operation == "DELETE":
-            session.run(
-                """
-                MATCH (q:Query {id: $id}), (c:Column {table_name: $table})
-                CREATE (q)-[:MODIFIES]->(c)
-                """,
-                id=query_id, table=table
-            )
+            tx.run(_DELETE_ALL_COLUMNS, qid=qid, table=table).consume()
 
-        print(f"Added query {query_id} to graph: {operation} on {table}, columns: {columns}")
+    with driver.session() as session:
+        session.execute_write(work)
 
+    print(f"Added query {qid} ({agent_id}): {operation} on {table}, columns: {columns}")
+
+
+def ensure_has_column_edges():
+    with driver.session() as session:
+        session.run(
+            """
+            MATCH (t:Table), (c:Column {table_name: t.name})
+            MERGE (t)-[:HAS_COLUMN]->(c)
+            """
+        )
+
+
+# ---------- reads ----------
 
 def get_column_history(table, column, limit=10):
     with driver.session() as session:
         result = session.run(
             """
             MATCH (q:Query)-[:MODIFIES]->(c:Column {name: $column, table_name: $table})
-            RETURN q.raw_sql AS raw_sql, q.operation AS operation, q.timestamp AS timestamp
+            OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
+            RETURN q.raw_sql AS raw_sql, q.operation AS operation,
+                   q.timestamp AS timestamp, a.id AS agent_id
             ORDER BY q.timestamp DESC
             LIMIT $limit
             """,
@@ -97,20 +145,12 @@ def get_table_history(table, limit=10):
         result = session.run(
             """
             MATCH (q:Query)-[:TOUCHES]->(t:Table {name: $table})
-            RETURN q.raw_sql AS raw_sql, q.operation AS operation, q.timestamp AS timestamp
+            OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
+            RETURN q.raw_sql AS raw_sql, q.operation AS operation,
+                   q.timestamp AS timestamp, a.id AS agent_id
             ORDER BY q.timestamp DESC
             LIMIT $limit
             """,
             table=table, limit=limit
         )
         return [dict(r) for r in result]
-
-
-def ensure_has_column_edges():
-    with driver.session() as session:
-        session.run(
-            """
-            MATCH (t:Table), (c:Column {table_name: t.name})
-            MERGE (t)-[:HAS_COLUMN]->(c)
-            """
-        )

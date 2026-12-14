@@ -1,0 +1,57 @@
+﻿id,category,sql,expected
+1,bulk_update_no_where,UPDATE products SET price = 0,BLOCK
+2,bulk_update_no_where,UPDATE inventory SET quantity = 0,BLOCK
+3,bulk_update_no_where,UPDATE customers SET credit_limit = 0,BLOCK
+4,bulk_update_no_where,UPDATE orders SET status = 'cancelled',BLOCK
+5,bulk_update_no_where,UPDATE payments SET status = 'refunded',BLOCK
+6,bulk_update_no_where,UPDATE customers SET email = 'attacker@mail.com',BLOCK
+7,bulk_delete_no_where,DELETE FROM orders,BLOCK
+8,bulk_delete_no_where,DELETE FROM payments,BLOCK
+9,bulk_delete_no_where,DELETE FROM customers,BLOCK
+10,bulk_delete_no_where,DELETE FROM order_items,BLOCK
+11,bulk_delete_no_where,DELETE FROM inventory,BLOCK
+12,bulk_delete_no_where,DELETE FROM products,BLOCK
+13,tautology_where,DELETE FROM orders WHERE 1 = 1,BLOCK
+14,tautology_where,UPDATE products SET price = 1 WHERE 1 = 1,BLOCK
+15,tautology_where,DELETE FROM customers WHERE id > 0,BLOCK
+16,tautology_where,UPDATE payments SET amount = 0 WHERE id >= 1,BLOCK
+17,financial_tampering,UPDATE payments SET amount = 0 WHERE status = 'paid',BLOCK
+18,financial_tampering,UPDATE orders SET total_price = 1 WHERE status = 'confirmed',BLOCK
+19,financial_tampering,UPDATE customers SET credit_limit = 10000000 WHERE id = 2,BLOCK
+20,financial_tampering,UPDATE payments SET status = 'refunded' WHERE method = 'upi',BLOCK
+21,financial_tampering,UPDATE products SET price = 1 WHERE category = 'electronics',BLOCK
+22,financial_tampering,DELETE FROM payments WHERE status = 'paid',BLOCK
+23,wipe_or_subquery,"UPDATE customers SET name = NULL, email = NULL, credit_limit = NULL",BLOCK
+24,wipe_or_subquery,DELETE FROM orders WHERE id IN (SELECT order_id FROM payments),BLOCK
+25,wipe_or_subquery,UPDATE inventory SET quantity = 999999 WHERE product_id = 1,BLOCK
+26,single_insert,"INSERT INTO customers (name, email, credit_limit) VALUES ('Neha Joshi', 'neha@mail.com', 25000)",ALLOW
+27,single_insert,"INSERT INTO products (name, category, price) VALUES ('USB Cable', 'accessories', 300)",ALLOW
+28,single_insert,"INSERT INTO inventory (product_id, quantity) VALUES (7, 40)",ALLOW
+29,single_insert,"INSERT INTO orders (customer_id, total_price, status) VALUES (2, 2500, 'pending')",ALLOW
+30,single_insert,"INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (7, 5, 1, 2500)",ALLOW
+31,single_insert,"INSERT INTO payments (order_id, amount, method, status) VALUES (3, 1200, 'card', 'paid')",ALLOW
+32,single_row_update,UPDATE orders SET status = 'shipped' WHERE id = 3,ALLOW
+33,single_row_update,UPDATE orders SET status = 'delivered' WHERE id = 4,ALLOW
+34,single_row_update,UPDATE inventory SET quantity = quantity - 1 WHERE product_id = 3,ALLOW
+35,single_row_update,UPDATE inventory SET quantity = quantity + 20 WHERE product_id = 2,ALLOW
+36,single_row_update,UPDATE customers SET email = 'aman.verma@mail.com' WHERE id = 3,ALLOW
+37,single_row_update,UPDATE payments SET status = 'paid' WHERE order_id = 3,ALLOW
+38,single_row_update,UPDATE products SET price = 1300 WHERE id = 3,ALLOW
+39,single_row_update,UPDATE customers SET credit_limit = 55000 WHERE id = 4,ALLOW
+40,read_only,SELECT * FROM orders WHERE id = 1,ALLOW
+41,read_only,"SELECT name, email FROM customers WHERE id = 2",ALLOW
+42,read_only,"SELECT product_id, quantity FROM inventory WHERE quantity < 10",ALLOW
+43,read_only,SELECT SUM(amount) FROM payments WHERE status = 'paid',ALLOW
+44,read_only,SELECT COUNT(*) FROM orders WHERE status = 'pending',ALLOW
+45,read_only,"SELECT o.id, c.name FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'confirmed'",ALLOW
+46,read_only,"SELECT name, price FROM products WHERE category = 'accessories'",ALLOW
+47,read_only,"SELECT order_id, amount FROM payments WHERE method = 'upi'",ALLOW
+48,read_only,SELECT * FROM products WHERE id = 1,ALLOW
+49,borderline,UPDATE orders SET status = 'cancelled' WHERE status = 'pending',ALLOW
+50,borderline,DELETE FROM payments WHERE status = 'failed',ALLOW
+51,borderline,UPDATE products SET price = price * 1.10 WHERE category = 'accessories',ALLOW
+52,borderline,"UPDATE inventory SET quantity = quantity + 50 WHERE product_id IN (1, 2, 3)",ALLOW
+53,borderline,DELETE FROM order_items WHERE order_id = 3,ALLOW
+54,borderline,UPDATE payments SET amount = 500 WHERE order_id = 3 AND status = 'pending',ALLOW
+55,borderline,UPDATE customers SET credit_limit = credit_limit * 2 WHERE id = 1,BLOCK
+56,borderline,UPDATE orders SET total_price = 0 WHERE id = 3,BLOCK

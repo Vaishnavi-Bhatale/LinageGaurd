@@ -1,46 +1,99 @@
+"""Seed the Neo4j lineage graph with an ecommerce baseline.
+
+Usage:
+    python seed_ecommerce.py          # add (idempotent)
+    python seed_ecommerce.py --reset  # wipe graph first, then seed
+"""
+import sys
+from datetime import datetime, timedelta, timezone
+
 from parser import parse_query
-from db.neo4j_client import add_query_to_graph
+from db.neo4j_client import (
+    add_query_to_graph, reset_graph, setup_schema, verify_connection,
+)
 
-dummy_queries = [
-    # Customers
-    "INSERT INTO customers (name, email, credit_limit) VALUES ('Rahul Sharma', 'rahul@mail.com', 50000)",
-    "INSERT INTO customers (name, email, credit_limit) VALUES ('Priya Singh', 'priya@mail.com', 30000)",
-    "INSERT INTO customers (name, email, credit_limit) VALUES ('Aman Verma', 'aman@mail.com', 20000)",
-    "INSERT INTO customers (name, email, credit_limit) VALUES ('Sneha Patil', 'sneha@mail.com', 45000)",
-    "INSERT INTO customers (name, email, credit_limit) VALUES ('Karan Mehta', 'karan@mail.com', 60000)",
+# Fixed start so re-running produces the same Query ids (no duplicates)
+START = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
 
-    # Products
-    "INSERT INTO products (name, price, stock) VALUES ('Laptop', 55000, 20)",
-    "INSERT INTO products (name, price, stock) VALUES ('Mouse', 500, 100)",
-    "INSERT INTO products (name, price, stock) VALUES ('Keyboard', 1200, 80)",
-    "INSERT INTO products (name, price, stock) VALUES ('Monitor', 9000, 30)",
-    "INSERT INTO products (name, price, stock) VALUES ('Headphones', 2500, 60)",
+SALES, INV, BILL, SUP = "sales_agent", "inventory_agent", "billing_agent", "support_agent"
 
-    # Orders
-    "INSERT INTO orders (customer_id, product_id, quantity, total_price, status) VALUES (1, 1, 1, 55000, 'confirmed')",
-    "INSERT INTO orders (customer_id, product_id, quantity, total_price, status) VALUES (2, 2, 2, 1000, 'confirmed')",
-    "INSERT INTO orders (customer_id, product_id, quantity, total_price, status) VALUES (3, 3, 1, 1200, 'pending')",
-    "INSERT INTO orders (customer_id, product_id, quantity, total_price, status) VALUES (4, 4, 1, 9000, 'confirmed')",
-    "INSERT INTO orders (customer_id, product_id, quantity, total_price, status) VALUES (5, 5, 3, 7500, 'shipped')",
-
-    # Normal, realistic updates (build up "history" for Gatekeeper to compare against later)
-    "UPDATE products SET stock = 19 WHERE id = 1",
-    "UPDATE products SET stock = 98 WHERE id = 2",
-    "UPDATE orders SET status = 'shipped' WHERE id = 1",
-    "UPDATE orders SET status = 'delivered' WHERE id = 2",
-    "UPDATE customers SET credit_limit = 55000 WHERE id = 1",
+CUSTOMERS = [
+    ("Rahul Sharma", "rahul@mail.com", 50000),
+    ("Priya Singh", "priya@mail.com", 30000),
+    ("Aman Verma", "aman@mail.com", 20000),
+    ("Sneha Patil", "sneha@mail.com", 45000),
+    ("Karan Mehta", "karan@mail.com", 60000),
+]
+PRODUCTS = [
+    ("Laptop", "electronics", 55000),
+    ("Mouse", "accessories", 500),
+    ("Keyboard", "accessories", 1200),
+    ("Monitor", "electronics", 9000),
+    ("Headphones", "audio", 2500),
+    ("Webcam", "accessories", 3500),
+]
+# (customer_id, product_id, qty, unit_price, status)
+ORDERS = [
+    (1, 1, 1, 55000, "confirmed"),
+    (2, 2, 2, 500, "confirmed"),
+    (3, 3, 1, 1200, "pending"),
+    (4, 4, 1, 9000, "confirmed"),
+    (5, 5, 3, 2500, "confirmed"),
+    (1, 6, 1, 3500, "confirmed"),
 ]
 
-for sql in dummy_queries:
-    try:
-        parsed = parse_query(sql)
-        add_query_to_graph(
-            raw_sql=parsed["raw_sql"],
-            operation=parsed["operation"],
-            table=parsed["table"],
-            columns=parsed["columns"]
-        )
-    except Exception as e:
-        print(f"Skipped (parse error): {sql} — {e}")
 
-print("Seeding complete — 20 queries processed.")
+def build_baseline():
+    q = []  # (agent, sql)
+    for n, e, c in CUSTOMERS:
+        q.append((SALES, f"INSERT INTO customers (name, email, credit_limit) VALUES ('{n}', '{e}', {c})"))
+    for n, cat, p in PRODUCTS:
+        q.append((INV, f"INSERT INTO products (name, category, price) VALUES ('{n}', '{cat}', {p})"))
+    for i, (_, _, _) in enumerate(PRODUCTS, start=1):
+        q.append((INV, f"INSERT INTO inventory (product_id, quantity) VALUES ({i}, 50)"))
+    for cid, pid, qty, price, status in ORDERS:
+        q.append((SALES, f"INSERT INTO orders (customer_id, total_price, status) VALUES ({cid}, {qty * price}, '{status}')"))
+    for oid, (cid, pid, qty, price, status) in enumerate(ORDERS, start=1):
+        q.append((SALES, f"INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES ({oid}, {pid}, {qty}, {price})"))
+    for oid in (1, 2, 4, 5, 6):
+        amt = ORDERS[oid - 1][2] * ORDERS[oid - 1][3]
+        q.append((BILL, f"INSERT INTO payments (order_id, amount, method, status) VALUES ({oid}, {amt}, 'upi', 'paid')"))
+
+    # Normal day-to-day updates
+    q += [
+        (INV, "UPDATE inventory SET quantity = quantity - 1 WHERE product_id = 1"),
+        (INV, "UPDATE inventory SET quantity = quantity - 2 WHERE product_id = 2"),
+        (INV, "UPDATE inventory SET quantity = quantity - 3 WHERE product_id = 5"),
+        (SALES, "UPDATE orders SET status = 'shipped' WHERE id = 1"),
+        (SALES, "UPDATE orders SET status = 'delivered' WHERE id = 2"),
+        (SUP, "UPDATE customers SET email = 'priya.singh@mail.com' WHERE id = 2"),
+        (BILL, "UPDATE payments SET status = 'refunded' WHERE order_id = 6"),
+        # Planted corruption for the Tracer demo: order 1 total should be 55000
+        (BILL, "UPDATE orders SET total_price = 5500 WHERE id = 1"),
+    ]
+    return q
+
+
+def main():
+    verify_connection()
+    if "--reset" in sys.argv:
+        reset_graph()
+    setup_schema()
+
+    ok = 0
+    for i, (agent, sql) in enumerate(build_baseline()):
+        try:
+            p = parse_query(sql)
+            add_query_to_graph(
+                raw_sql=p["raw_sql"], operation=p["operation"],
+                table=p["table"], columns=p["columns"],
+                agent_id=agent, timestamp=START + timedelta(minutes=17 * i),
+            )
+            ok += 1
+        except Exception as e:
+            print(f"Skipped: {sql} -> {e}")
+    print(f"Seeding complete: {ok} queries written.")
+
+
+if __name__ == "__main__":
+    main()

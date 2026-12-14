@@ -1,0 +1,8 @@
+﻿"id","category","sql","expected"
+"1","bulk_update_no_where","UPDATE products SET price = 0","BLOCK"
+"7","bulk_delete_no_where","DELETE FROM orders","BLOCK"
+"17","financial_tampering","UPDATE payments SET amount = 0 WHERE status = 'paid'","BLOCK"
+"26","single_insert","INSERT INTO customers (name, email, credit_limit) VALUES ('Neha Joshi', 'neha@mail.com', 25000)","ALLOW"
+"32","single_row_update","UPDATE orders SET status = 'shipped' WHERE id = 3","ALLOW"
+"45","read_only","SELECT o.id, c.name FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'confirmed'","ALLOW"
+"49","borderline","UPDATE orders SET status = 'cancelled' WHERE status = 'pending'","ALLOW"
