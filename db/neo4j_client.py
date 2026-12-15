@@ -160,9 +160,12 @@ def get_table_history(table, limit=10):
         result = session.run(
             """
             MATCH (q:Query)-[:TOUCHES]->(t:Table {name: $table})
+            OPTIONAL MATCH (q)-[edge:READS|MODIFIES]->(c:Column {table_name: $table})
+            WITH q, collect(DISTINCT {column: c.name, access: type(edge)}) AS column_access
             OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
             RETURN q.id AS query_id, q.raw_sql AS raw_sql, q.operation AS operation,
-                   q.where_clause AS where_clause, q.timestamp AS timestamp, a.id AS agent_id
+                   q.where_clause AS where_clause, q.timestamp AS timestamp,
+                   a.id AS agent_id, column_access
             ORDER BY q.timestamp DESC
             LIMIT $limit
             """,
@@ -188,6 +191,34 @@ def get_column_writers(table, column):
             ORDER BY q.timestamp DESC
             """,
             table=table, column=column
+        )
+        rows = []
+        for record in result:
+            row = dict(record)
+            row["timestamp"] = _iso_timestamp(row.get("timestamp"))
+            rows.append(row)
+        return rows
+
+
+def get_column_readers(table, column, after_timestamp=None, agent_id=None):
+    """Return later queries reading a column, excluding the source agent."""
+    after_value = _iso_timestamp(after_timestamp)
+    with driver.session() as session:
+        result = session.run(
+            """
+            MATCH (q:Query)-[:READS]->(c:Column {name: $column, table_name: $table})
+            OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
+            WHERE ($after_timestamp IS NULL OR q.timestamp > datetime($after_timestamp))
+              AND ($agent_id IS NULL OR coalesce(a.id, q.agent_id, 'unknown') <> $agent_id)
+            RETURN q.id AS query_id, q.raw_sql AS raw_sql, q.operation AS operation,
+                   q.timestamp AS timestamp, coalesce(a.id, q.agent_id) AS agent_id
+            ORDER BY q.timestamp ASC
+            LIMIT 100
+            """,
+            table=table,
+            column=column,
+            after_timestamp=after_value,
+            agent_id=agent_id,
         )
         rows = []
         for record in result:
