@@ -88,6 +88,7 @@ def main():
                 raw_sql=p["raw_sql"], operation=p["operation"],
                 table=p["table"], columns=p["columns"],
                 agent_id=agent, timestamp=START + timedelta(minutes=17 * i),
+                where_clause=p["where_clause"],
             )
             ok += 1
         except Exception as e:

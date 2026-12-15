@@ -58,7 +58,8 @@ MERGE (q:Query {id: $qid})
   ON CREATE SET q.raw_sql = $raw_sql,
                 q.operation = $operation,
                 q.timestamp = $ts,
-                q.agent_id = $agent_id
+                q.agent_id = $agent_id,
+                q.where_clause = $where_clause
 MERGE (a)-[:EXECUTED]->(q)
 MERGE (t:Table {name: $table})
 MERGE (q)-[:TOUCHES]->(t)
@@ -82,7 +83,7 @@ def _query_id(raw_sql, agent_id, ts):
 
 
 def add_query_to_graph(raw_sql, operation, table, columns,
-                       agent_id="unknown", timestamp=None):
+                       agent_id="unknown", timestamp=None, where_clause=None):
     """Write one query into the lineage graph.
 
     Same (raw_sql, agent_id, timestamp) -> same Query node, so re-seeding is safe.
@@ -97,7 +98,7 @@ def add_query_to_graph(raw_sql, operation, table, columns,
     params = {
         "agent_id": agent_id, "qid": qid, "raw_sql": raw_sql,
         "operation": operation, "ts": ts, "table": table,
-        "columns": list(columns or []),
+        "columns": list(columns or []), "where_clause": where_clause,
     }
 
     def work(tx):
@@ -124,20 +125,34 @@ def ensure_has_column_edges():
 
 # ---------- reads ----------
 
+def _iso_timestamp(value):
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value
+    isoformat = getattr(value, "isoformat", None)
+    return isoformat() if callable(isoformat) else str(value)
+
+
 def get_column_history(table, column, limit=10):
     with driver.session() as session:
         result = session.run(
             """
             MATCH (q:Query)-[:MODIFIES]->(c:Column {name: $column, table_name: $table})
             OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
-            RETURN q.raw_sql AS raw_sql, q.operation AS operation,
-                   q.timestamp AS timestamp, a.id AS agent_id
+            RETURN q.id AS query_id, q.raw_sql AS raw_sql, q.operation AS operation,
+                   q.where_clause AS where_clause, q.timestamp AS timestamp, a.id AS agent_id
             ORDER BY q.timestamp DESC
             LIMIT $limit
             """,
             table=table, column=column, limit=limit
         )
-        return [dict(r) for r in result]
+        rows = []
+        for record in result:
+            row = dict(record)
+            row["timestamp"] = _iso_timestamp(row.get("timestamp"))
+            rows.append(row)
+        return rows
 
 
 def get_table_history(table, limit=10):
@@ -146,11 +161,37 @@ def get_table_history(table, limit=10):
             """
             MATCH (q:Query)-[:TOUCHES]->(t:Table {name: $table})
             OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
-            RETURN q.raw_sql AS raw_sql, q.operation AS operation,
-                   q.timestamp AS timestamp, a.id AS agent_id
+            RETURN q.id AS query_id, q.raw_sql AS raw_sql, q.operation AS operation,
+                   q.where_clause AS where_clause, q.timestamp AS timestamp, a.id AS agent_id
             ORDER BY q.timestamp DESC
             LIMIT $limit
             """,
             table=table, limit=limit
         )
-        return [dict(r) for r in result]
+        rows = []
+        for record in result:
+            row = dict(record)
+            row["timestamp"] = _iso_timestamp(row.get("timestamp"))
+            rows.append(row)
+        return rows
+
+
+def get_column_writers(table, column):
+    with driver.session() as session:
+        result = session.run(
+            """
+            MATCH (q:Query)-[:MODIFIES]->(c:Column {name: $column, table_name: $table})
+            OPTIONAL MATCH (a:Agent)-[:EXECUTED]->(q)
+            RETURN q.id AS query_id, q.raw_sql AS raw_sql,
+                   q.where_clause AS where_clause, a.id AS agent_id,
+                   q.timestamp AS timestamp, q.operation AS operation
+            ORDER BY q.timestamp DESC
+            """,
+            table=table, column=column
+        )
+        rows = []
+        for record in result:
+            row = dict(record)
+            row["timestamp"] = _iso_timestamp(row.get("timestamp"))
+            rows.append(row)
+        return rows

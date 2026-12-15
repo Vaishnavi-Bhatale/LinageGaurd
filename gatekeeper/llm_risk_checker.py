@@ -1,15 +1,14 @@
 import os
 import re
-import google.generativeai as genai
+from google import genai
 from dotenv import load_dotenv
 
 load_dotenv()
 
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel(
-    "gemini-2.5-flash",
-    generation_config={"temperature": 0},
-)
+class GeminiUnavailableError(RuntimeError):
+    pass
+
+
 def check_risk(new_query, history, signals):
     history_text = "\n".join(
         f"- [{h['operation']}] {h['raw_sql']} (at {h['timestamp']})"
@@ -39,7 +38,18 @@ LABEL: <safe|risky>
 REASON: <one or two sentence explanation>
 """
 
-    response = model.generate_content(prompt)
+    try:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise GeminiUnavailableError("GEMINI_API_KEY is not configured")
+        client = genai.Client(api_key=api_key)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={"temperature": 0},
+        )
+    except Exception as exc:
+        raise GeminiUnavailableError(str(exc)) from exc
     return _parse_response(response.text)
 
 
