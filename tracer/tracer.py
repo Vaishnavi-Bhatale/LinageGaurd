@@ -134,7 +134,7 @@ def _row_filter_match(
         return True, False
     raw_sql = candidate.get("raw_sql")
     if not raw_sql and not candidate.get("where_clause"):
-        return True, False
+        return True, str(candidate.get("operation") or "").upper() == "INSERT"
     if not raw_sql:
         try:
             parsed = sqlglot.parse_one(
@@ -147,6 +147,43 @@ def _row_filter_match(
             parsed = sqlglot.parse_one(raw_sql)
         except ParseError:
             return True, True
+
+    if isinstance(parsed, exp.Insert):
+        schema = parsed.args.get("this")
+        values = parsed.args.get("expression")
+        if not isinstance(schema, exp.Schema) or not isinstance(values, exp.Values):
+            return True, True
+
+        columns = [item.name.lower() for item in schema.expressions]
+        filter_indexes = {
+            key: columns.index(key) for key in row_filter if key in columns
+        }
+        if len(filter_indexes) < len(row_filter):
+            uncertain_columns = set(row_filter).difference(filter_indexes)
+        else:
+            uncertain_columns = set()
+
+        possible_rows = []
+        for row in values.expressions:
+            if not isinstance(row, exp.Tuple):
+                return True, True
+            row_matches = True
+            row_uncertain = bool(uncertain_columns)
+            for key, index in filter_indexes.items():
+                if index >= len(row.expressions):
+                    row_uncertain = True
+                    continue
+                value = row.expressions[index]
+                if not _is_literal(value):
+                    row_uncertain = True
+                elif not _values_equal(_literal_value(value), row_filter[key]):
+                    row_matches = False
+                    break
+            if row_matches:
+                possible_rows.append(row_uncertain)
+        if not possible_rows:
+            return False, False
+        return True, not any(not uncertain for uncertain in possible_rows)
 
     where = parsed.args.get("where")
     if where is None:
@@ -454,6 +491,8 @@ def trace_corruption(
             reasons.append("Row scope is uncertain")
 
         score = sum(WEIGHTS[name] * values[name] for name in active_signals) / weight_total
+        if candidate.get("uncertain"):
+            score *= 0.5
         scored.append(
             {
                 "query_id": candidate.get("query_id"),

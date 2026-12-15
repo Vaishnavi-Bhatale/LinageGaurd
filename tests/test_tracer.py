@@ -73,6 +73,51 @@ def test_no_where_update_is_kept_for_requested_row(monkeypatch):
     assert result["candidates"][0]["uncertain"] is False
 
 
+def test_insert_candidates_are_filtered_by_values_and_uncertainty_is_penalized(
+    monkeypatch,
+):
+    writers = [
+        _writer(
+            "matching-insert",
+            "INSERT INTO orders (id, total_price) VALUES (1, 5500)",
+            "sales_agent",
+            "2026-12-01T10:00:00+00:00",
+            operation="INSERT",
+        ),
+        _writer(
+            "other-row-insert",
+            "INSERT INTO orders (id, total_price) VALUES (2, 1200)",
+            "sales_agent",
+            "2026-12-01T10:30:00+00:00",
+            operation="INSERT",
+        ),
+        _writer(
+            "unknown-row-insert",
+            "INSERT INTO orders (total_price) VALUES (9000)",
+            "sales_agent",
+            "2026-12-01T11:00:00+00:00",
+            operation="INSERT",
+        ),
+    ]
+    _stub_graph(monkeypatch, writers)
+
+    result = tracer.trace_corruption(
+        "orders",
+        "total_price",
+        row_filter="id=1",
+        observed_value=5500,
+        signals=("recency",),
+    )
+
+    assert [item["query_id"] for item in result["candidates"]] == [
+        "unknown-row-insert",
+        "matching-insert",
+    ]
+    assert result["candidates"][0]["uncertain"] is True
+    assert result["candidates"][0]["score"] == 0.5
+    assert result["candidates"][1]["uncertain"] is False
+
+
 def test_delete_queries_count_as_candidates(monkeypatch):
     writers = [
         _writer(

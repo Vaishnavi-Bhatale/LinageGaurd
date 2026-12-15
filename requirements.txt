@@ -3,3 +3,6 @@ neo4j
 python-dotenv
 sqlglot
 pytest
+fastapi
+uvicorn
+httpx

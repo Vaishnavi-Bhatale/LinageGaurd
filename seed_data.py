@@ -7,6 +7,7 @@ Usage:
 import sys
 from datetime import datetime, timedelta, timezone
 
+from audit import audit_log
 from parser import parse_query
 from db.neo4j_client import (
     add_query_to_graph, reset_graph, setup_schema, verify_connection,
@@ -78,17 +79,32 @@ def main():
     verify_connection()
     if "--reset" in sys.argv:
         reset_graph()
+        audit_log.clear_entries()
     setup_schema()
 
     ok = 0
     for i, (agent, sql) in enumerate(build_baseline()):
         try:
             p = parse_query(sql)
-            add_query_to_graph(
+            timestamp = START + timedelta(minutes=17 * i)
+            query_id = add_query_to_graph(
                 raw_sql=p["raw_sql"], operation=p["operation"],
                 table=p["table"], columns=p["columns"],
-                agent_id=agent, timestamp=START + timedelta(minutes=17 * i),
+                agent_id=agent, timestamp=timestamp,
                 where_clause=p["where_clause"],
+            )
+            audit_log.log_decision(
+                raw_sql=p["raw_sql"],
+                agent_id=agent,
+                table_name=p["table"],
+                operation=p["operation"],
+                decision="APPROVE",
+                label="safe",
+                reason="Seeded query approved without review.",
+                rule_override=False,
+                query_id=query_id,
+                review_status="not_required",
+                created_at=timestamp.isoformat(),
             )
             ok += 1
         except Exception as e:

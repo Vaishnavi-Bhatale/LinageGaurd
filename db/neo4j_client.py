@@ -111,6 +111,7 @@ def add_query_to_graph(raw_sql, operation, table, columns,
         session.execute_write(work)
 
     print(f"Added query {qid} ({agent_id}): {operation} on {table}, columns: {columns}")
+    return qid
 
 
 def ensure_has_column_edges():
@@ -226,3 +227,91 @@ def get_column_readers(table, column, after_timestamp=None, agent_id=None):
             row["timestamp"] = _iso_timestamp(row.get("timestamp"))
             rows.append(row)
         return rows
+
+
+def _graph_node(node):
+    if node is None:
+        return None
+    props = dict(node)
+    labels = set(node.labels)
+    if "Query" in labels:
+        node_id = str(props["id"])
+        node_type = "Query"
+        label = props.get("operation") or node_type
+    elif "Agent" in labels:
+        node_id = str(props["id"])
+        node_type = "Agent"
+        label = node_id
+    elif "Table" in labels:
+        node_id = str(props["name"])
+        node_type = "Table"
+        label = node_id
+    elif "Column" in labels:
+        node_id = str(
+            props.get("fqn")
+            or "{}.{}".format(props.get("table_name"), props.get("name"))
+        )
+        node_type = "Column"
+        label = node_id
+    else:
+        return None
+
+    def json_value(value):
+        if isinstance(value, dict):
+            return {key: json_value(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [json_value(item) for item in value]
+        isoformat = getattr(value, "isoformat", None)
+        if callable(isoformat):
+            return isoformat()
+        return value if value is None or isinstance(value, (str, int, float, bool)) else str(value)
+
+    return {
+        "id": node_id,
+        "label": label,
+        "type": node_type,
+        "props": {key: json_value(value) for key, value in props.items()},
+    }
+
+
+def get_column_graph(table, column):
+    with driver.session() as session:
+        result = session.run(
+            """
+            MATCH (c:Column {table_name: $table, name: $column})
+            OPTIONAL MATCH (q:Query)-[r:READS|MODIFIES]->(c)
+            OPTIONAL MATCH (a:Agent)-[ar:EXECUTED]->(q)
+            OPTIONAL MATCH (t:Table {name: $table})-[tr:HAS_COLUMN]->(c)
+            RETURN c, q, r, a, ar, t, tr
+            """,
+            table=table,
+            column=column,
+        )
+        nodes = {}
+        edges = {}
+        for record in result:
+            for key in ("c", "q", "a", "t"):
+                node = _graph_node(record[key])
+                if node is not None:
+                    nodes[node["id"]] = node
+            for key in ("r", "ar", "tr"):
+                relationship = record[key]
+                if relationship is None:
+                    continue
+                source = _graph_node(relationship.start_node)
+                target = _graph_node(relationship.end_node)
+                if source is None or target is None:
+                    continue
+                edge = {
+                    "source": source["id"],
+                    "target": target["id"],
+                    "type": relationship.type,
+                }
+                edges[(edge["source"], edge["target"], edge["type"])] = edge
+        return {"nodes": list(nodes.values()), "edges": list(edges.values())}
+
+
+def get_agents():
+    with driver.session() as session:
+        result = session.run("MATCH (a:Agent) RETURN a.id AS id ORDER BY id")
+        return [record["id"] for record in result]
