@@ -1,10 +1,12 @@
 import json
 import os
+from pathlib import Path
 from json import JSONDecodeError
 
 import sqlglot
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from neo4j.exceptions import DriverError, Neo4jError
 from pydantic import BaseModel, Field
 from sqlglot.errors import ParseError
@@ -75,9 +77,10 @@ def evaluate_queries(request: EvaluateRequest):
     results = []
     try:
         for statement in statements:
-            results.append(
-                pipeline.submit_query(statement, agent_id=request.agent_id or "unknown")
+            result = pipeline.submit_query(
+                statement, agent_id=request.agent_id or "unknown"
             )
+            results.append({**result, "raw_sql": statement})
     except NEO4J_EXCEPTIONS as error:
         _raise_database_unavailable(error)
     except ValueError as error:
@@ -177,3 +180,10 @@ def health():
         return {"status": "ok"}
     except NEO4J_EXCEPTIONS as error:
         _raise_database_unavailable(error)
+
+
+app.mount(
+    "/",
+    StaticFiles(directory=Path(__file__).resolve().parent.parent / "ui", html=True),
+    name="ui",
+)

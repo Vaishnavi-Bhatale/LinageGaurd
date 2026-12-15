@@ -51,6 +51,10 @@ def test_evaluate_endpoint_returns_one_result_per_statement(monkeypatch):
 
     assert response.status_code == 200
     assert [item["audit_id"] for item in response.json()] == [1, 2]
+    assert [item["raw_sql"] for item in response.json()] == [
+        "UPDATE orders SET status = 'shipped' WHERE id = 1",
+        "SELECT id FROM orders",
+    ]
     assert len(submitted) == 2
     assert logged_agents == ["sales_agent", "sales_agent"]
     assert all("timings_ms" in result for result in response.json())
@@ -154,3 +158,9 @@ def test_trace_endpoint_maps_row_and_values(monkeypatch):
 def test_openapi_docs_are_available():
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+
+
+def test_static_ui_is_served_from_root():
+    assert client.get("/").status_code == 200
+    assert client.get("/app.js").status_code == 200
+    assert client.get("/style.css").status_code == 200

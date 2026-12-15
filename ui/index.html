@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101714">
+    <title>LineageGuard — data operations control plane</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script defer src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="LineageGuard home">
+          <span class="brand-mark">L<span>G</span></span>
+          <span class="brand-name">lineage<span>guard</span></span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <div class="workspace-switch"><span class="workspace-dot"></span><span>Production data</span><span class="chevron">⌄</span></div>
+        <nav class="tabs" aria-label="Main navigation">
+          <button class="tab active" data-tab="gatekeeper"><span class="nav-icon">⌘</span>Gatekeeper</button>
+          <button class="tab" data-tab="review"><span class="nav-icon">◷</span>Review <span class="nav-count" id="pending-count">0</span></button>
+          <button class="tab" data-tab="trace"><span class="nav-icon">⌘</span>Trace</button>
+          <button class="tab" data-tab="audit"><span class="nav-icon">▤</span>Audit log</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="system-status"><span class="status-pulse"></span><span><b>System operational</b><small>Lineage graph connected</small></span></div>
+          <div class="user-card"><div class="avatar">LG</div><span><b>Workspace admin</b><small>Administrator</small></span><span class="more">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span class="slash">/</span><b id="page-crumb">Gatekeeper</b></div>
+          <div class="top-actions"><span class="live-indicator"><i></i> LIVE</span><button class="icon-button" title="Refresh data" id="refresh-button">↻</button><span class="top-avatar">LG</span></div>
+        </header>
+
+        <section class="view active" id="view-gatekeeper">
+          <div class="page-heading">
+            <div><div class="eyebrow"><span class="eyebrow-line"></span>QUERY GOVERNANCE</div><h1>Gatekeeper</h1><p>Evaluate agent queries before they reach your data.</p></div>
+            <div class="heading-meta"><span class="secure-mark">✳</span> Policy engine <b>ACTIVE</b></div>
+          </div>
+          <div class="metric-row">
+            <div class="metric"><span class="metric-label">DECISIONS THIS SESSION</span><strong id="metric-decisions">—</strong><span class="metric-note">SQL statements evaluated</span></div>
+            <div class="metric"><span class="metric-label">APPROVED</span><strong class="metric-green" id="metric-approved">—</strong><span class="metric-note">Passed policy checks</span></div>
+            <div class="metric"><span class="metric-label">BLOCKED</span><strong class="metric-red" id="metric-blocked">—</strong><span class="metric-note">Flagged for review</span></div>
+            <div class="metric"><span class="metric-label">PENDING REVIEW</span><strong id="metric-pending">—</strong><span class="metric-note">Awaiting a decision</span></div>
+          </div>
+          <div class="panel query-panel">
+            <div class="panel-heading"><div><h2>Evaluate SQL</h2><p>Submit one or more statements for policy evaluation.</p></div><span class="kbd-hint">MULTI-STATEMENT</span></div>
+            <label class="field-label" for="agent-select">Executing agent</label>
+            <select id="agent-select"><option value="">Loading agents…</option></select>
+            <label class="field-label sql-label" for="sql-input">SQL statements <span>Separate statements with a semicolon</span></label>
+            <div class="editor-wrap"><div class="editor-gutter">1<br>2<br>3</div><textarea id="sql-input" spellcheck="false" aria-label="SQL statements">UPDATE orders SET status = 'shipped' WHERE id = 1;
+SELECT id, total_price FROM orders WHERE id = 1;
+DELETE FROM orders WHERE id = 999;</textarea><span class="editor-language">SQL</span></div>
+            <div class="form-footer"><span id="evaluate-message" class="inline-message" role="status"></span><button class="primary-button" id="evaluate-button"><span>Evaluate queries</span><span class="button-arrow">↗</span></button></div>
+          </div>
+          <div class="result-header"><div><h2>Evaluation results</h2><p>Policy decisions and risk signals for each statement.</p></div><span id="result-count" class="result-count">No evaluations yet</span></div>
+          <div id="evaluation-results" class="result-list empty-state"><span class="empty-icon">⌁</span><b>Ready to evaluate</b><span>Submit SQL above to see policy decisions.</span></div>
+        </section>
+
+        <section class="view" id="view-review">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>HUMAN IN THE LOOP</div><h1>Review queue</h1><p>Resolve blocked queries that need a human decision.</p></div><button class="secondary-button" id="review-refresh">↻ &nbsp; Refresh queue</button></div>
+          <div class="section-title"><div><h2>Pending decisions</h2><p>Review the request context, then approve or reject.</p></div><span id="review-queue-count" class="soft-count">0 pending</span></div>
+          <div id="pending-reviews" class="table-wrap"></div>
+          <div class="section-title history-title"><div><h2>Review history</h2><p>Recently resolved requests and reviewer notes.</p></div></div>
+          <div id="review-history" class="table-wrap"></div>
+        </section>
+
+        <section class="view" id="view-trace">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>LINEAGE INTELLIGENCE</div><h1>Root cause trace</h1><p>Follow suspicious values back to their source and assess downstream impact.</p></div><span class="trace-target"><i></i> LINEAGE GRAPH</span></div>
+          <div class="panel trace-form">
+            <div class="panel-heading"><div><h2>Investigate a value</h2><p>Enter the affected column and observed value to rank likely writers.</p></div><button class="demo-button" id="demo-button"><span>✦</span> Run planted-corruption demo</button></div>
+            <div class="trace-fields">
+              <label>Table<input id="trace-table" value="orders" autocomplete="off"></label>
+              <label>Column<input id="trace-column" value="total_price" autocomplete="off"></label>
+              <label>Row ID<input id="trace-row" value="1" autocomplete="off"></label>
+              <label>Observed<input id="trace-observed" value="5500" autocomplete="off"></label>
+              <label>Expected<input id="trace-expected" value="55000" autocomplete="off"></label>
+              <button class="primary-button" id="trace-button">Trace value <span class="button-arrow">↗</span></button>
+            </div>
+            <div id="trace-message" class="inline-message" role="status"></div>
+          </div>
+          <div class="trace-summary" id="trace-summary" hidden></div>
+          <div class="trace-grid">
+            <div class="panel graph-panel"><div class="panel-heading"><div><h2>Column lineage</h2><p id="graph-subtitle">orders.total_price · click a query node for details</p></div><span class="graph-legend"><i></i> Root cause</span></div><div id="lineage-graph"></div><div id="graph-fallback" class="graph-fallback">Run a trace to load the lineage graph.</div></div>
+            <div class="panel timeline-panel"><div class="panel-heading"><div><h2>Ranked timeline</h2><p>Likely writers ordered by root-cause score.</p></div></div><div id="trace-timeline" class="timeline-list"><div class="empty-compact">Run a trace to rank candidate queries.</div></div></div>
+          </div>
+          <div class="panel impact-panel"><div class="panel-heading"><div><h2>Downstream impact</h2><p>Later queries that may have consumed the affected value.</p></div><span id="impact-count" class="soft-count">0 impacted</span></div><div id="trace-impact" class="impact-list"><div class="empty-compact">No impact data yet.</div></div></div>
+          <div class="panel query-detail" id="query-detail" hidden><div class="panel-heading"><div><h2>Query details</h2><p id="detail-meta"></p></div><button class="icon-button" id="close-detail" aria-label="Close query details">×</button></div><pre id="detail-sql"></pre><div id="detail-audit"></div></div>
+        </section>
+
+        <section class="view" id="view-audit">
+          <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>IMMUTABLE EVENT RECORD</div><h1>Audit log</h1><p>Search policy decisions and review outcomes across your workspace.</p></div><button class="secondary-button" id="audit-refresh">↻ &nbsp; Refresh log</button></div>
+          <div class="panel audit-filters">
+            <label>Decision<select id="audit-decision"><option value="">All decisions</option><option>APPROVE</option><option>BLOCK</option></select></label>
+            <label>Agent<input id="audit-agent" placeholder="Any agent"></label>
+            <label>Table<input id="audit-table" placeholder="Any table"></label>
+            <button class="primary-button" id="audit-filter-button">Apply filters <span class="button-arrow">↗</span></button>
+          </div>
+          <div class="section-title audit-title"><div><h2>Decision events</h2><p>Most recent activity first · maximum 100 entries</p></div><span id="audit-count" class="soft-count">0 entries</span></div>
+          <div id="audit-table-wrap" class="table-wrap"></div>
+        </section>
+        <footer><span>LINEAGEGUARD</span><span>Data governance, with context.</span><a href="/docs" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+  </body>
+</html>

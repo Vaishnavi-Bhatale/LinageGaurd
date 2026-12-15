@@ -1,7 +1,9 @@
 # LineageGuard
 
 LineageGuard evaluates SQL risk, records decisions, and stores lineage in Neo4j.
-The FastAPI application provides interactive API documentation at `/docs`.
+The dashboard is served at `/` and provides SQL evaluation, human review,
+lineage tracing, and a filterable audit log. Interactive API documentation is
+available at `/docs`.
 
 ## Run the API
 
