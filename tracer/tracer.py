@@ -338,6 +338,74 @@ def _column_literal(raw_sql: str | None, column: str) -> Any:
     return None
 
 
+def _column_computed_value(
+    raw_sql: str | None, column: str, previous_value: Any
+) -> Any:
+    if not raw_sql or not isinstance(previous_value, (int, float)):
+        return None
+    try:
+        parsed = sqlglot.parse_one(raw_sql)
+    except ParseError:
+        return None
+    if not isinstance(parsed, exp.Update):
+        return None
+
+    for assignment in parsed.args.get("expressions") or []:
+        if (
+            isinstance(assignment, exp.EQ)
+            and isinstance(assignment.left, exp.Column)
+            and assignment.left.name.lower() == column.lower()
+        ):
+            return _evaluate_numeric_expression(
+                assignment.right, column.lower(), previous_value
+            )
+    return None
+
+
+def _evaluate_numeric_expression(
+    expression: exp.Expression, column: str, previous_value: int | float
+) -> int | float | None:
+    if isinstance(expression, exp.Paren):
+        return _evaluate_numeric_expression(expression.this, column, previous_value)
+    if isinstance(expression, exp.Column):
+        if expression.name.lower() == column:
+            return previous_value
+        return None
+    if _is_literal(expression):
+        value = _literal_value(expression)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return value
+        return None
+    if isinstance(expression, exp.Neg):
+        value = _evaluate_numeric_expression(expression.this, column, previous_value)
+        return -value if value is not None else None
+
+    operators = {
+        exp.Add: lambda left, right: left + right,
+        exp.Sub: lambda left, right: left - right,
+        exp.Mul: lambda left, right: left * right,
+        exp.Div: lambda left, right: left / right,
+        exp.Mod: lambda left, right: left % right,
+    }
+    operation = next(
+        (function for expression_type, function in operators.items()
+         if isinstance(expression, expression_type)),
+        None,
+    )
+    if operation is None:
+        return None
+
+    left = _evaluate_numeric_expression(expression.left, column, previous_value)
+    right = _evaluate_numeric_expression(expression.right, column, previous_value)
+    if left is None or right is None:
+        return None
+    try:
+        result = operation(left, right)
+    except (OverflowError, TypeError, ZeroDivisionError):
+        return None
+    return result if isinstance(result, (int, float)) else None
+
+
 def _values_equal(left: Any, right: Any) -> bool:
     if isinstance(left, (int, float)) and not isinstance(left, bool):
         if isinstance(right, (int, float)) and not isinstance(right, bool):
@@ -459,24 +527,60 @@ def trace_corruption(
             if expected_value is not None
             else previous[1] if previous is not None else None
         )
+        computed_previous = previous_value
 
         values: dict[str, float] = {}
         reasons: list[str] = []
         if "value" in active_signals:
-            values["value"] = float(
+            value_match = (
                 observed_value is not None
                 and literal is not None
                 and _values_equal(literal, observed_value)
             )
+            if not value_match and observed_value is not None:
+                computed_value = _column_computed_value(
+                    candidate.get("raw_sql"), column, computed_previous
+                )
+                value_match = (
+                    computed_value is not None
+                    and _values_equal(computed_value, observed_value)
+                )
+            values["value"] = float(value_match)
             if values["value"]:
-                reasons.append("SET literal matches the observed value")
+                reasons.append(
+                    "SET literal matches the observed value"
+                    if literal is not None
+                    else "SET expression evaluates to the observed value"
+                )
         if "recency" in active_signals:
             values["recency"] = (
                 1.0 if len(kept) <= 1 else (len(kept) - index - 1) / (len(kept) - 1)
             )
             reasons.append("Recency rank {}/{}".format(index + 1, len(kept)))
         if "anomaly" in active_signals:
-            anomaly, anomaly_reason = _anomaly_score(literal, previous_value)
+            if str(candidate.get("operation") or "").upper() == "DELETE":
+                anomaly, anomaly_reason = (
+                    1.0,
+                    "DELETE removes the target row (maximum anomaly)",
+                )
+            elif (
+                str(candidate.get("operation") or "").upper() == "UPDATE"
+                and literal is None
+            ):
+                computed_value = _column_computed_value(
+                    candidate.get("raw_sql"), column, previous_value
+                )
+                if computed_value is None:
+                    anomaly, anomaly_reason = (
+                        0.5,
+                        "Anomaly neutral because SET expression could not be evaluated",
+                    )
+                else:
+                    anomaly, anomaly_reason = _anomaly_score(
+                        computed_value, previous_value
+                    )
+            else:
+                anomaly, anomaly_reason = _anomaly_score(literal, previous_value)
             values["anomaly"] = anomaly
             if anomaly_reason:
                 reasons.append(anomaly_reason)

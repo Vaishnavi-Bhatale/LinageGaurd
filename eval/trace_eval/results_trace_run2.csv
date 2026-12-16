@@ -1,0 +1,221 @@
+run,scenario_id,category,signals,ground_truth_query_id,ground_truth_rank,top_1,top_3,reciprocal_rank,latency_ms
+2,single_culprit-01,single_culprit,recency only,962f8adca5f60dbe,1,1,1,1.0,991.828
+2,single_culprit-01,single_culprit,+ value,962f8adca5f60dbe,1,1,1,1.0,386.825
+2,single_culprit-01,single_culprit,+ anomaly,962f8adca5f60dbe,1,1,1,1.0,401.681
+2,single_culprit-01,single_culprit,+ risk / full,962f8adca5f60dbe,1,1,1,1.0,482.581
+2,single_culprit-02,single_culprit,recency only,8c34ba62e0779b85,1,1,1,1.0,584.78
+2,single_culprit-02,single_culprit,+ value,8c34ba62e0779b85,1,1,1,1.0,694.995
+2,single_culprit-02,single_culprit,+ anomaly,8c34ba62e0779b85,1,1,1,1.0,369.142
+2,single_culprit-02,single_culprit,+ risk / full,8c34ba62e0779b85,1,1,1,1.0,446.065
+2,single_culprit-03,single_culprit,recency only,295c382f3726ffe5,1,1,1,1.0,571.614
+2,single_culprit-03,single_culprit,+ value,295c382f3726ffe5,1,1,1,1.0,436.41
+2,single_culprit-03,single_culprit,+ anomaly,295c382f3726ffe5,1,1,1,1.0,428.012
+2,single_culprit-03,single_culprit,+ risk / full,295c382f3726ffe5,1,1,1,1.0,424.757
+2,single_culprit-04,single_culprit,recency only,07b3b718a2a64721,1,1,1,1.0,1155.093
+2,single_culprit-04,single_culprit,+ value,07b3b718a2a64721,1,1,1,1.0,373.394
+2,single_culprit-04,single_culprit,+ anomaly,07b3b718a2a64721,1,1,1,1.0,410.706
+2,single_culprit-04,single_culprit,+ risk / full,07b3b718a2a64721,1,1,1,1.0,477.627
+2,single_culprit-05,single_culprit,recency only,c2904f5bfaddb479,1,1,1,1.0,359.438
+2,single_culprit-05,single_culprit,+ value,c2904f5bfaddb479,1,1,1,1.0,387.597
+2,single_culprit-05,single_culprit,+ anomaly,c2904f5bfaddb479,1,1,1,1.0,548.762
+2,single_culprit-05,single_culprit,+ risk / full,c2904f5bfaddb479,1,1,1,1.0,409.573
+2,culprit_then_benign_updates-01,culprit_then_benign_updates,recency only,f2d0ca26af7b8c86,1,1,1,1.0,415.563
+2,culprit_then_benign_updates-01,culprit_then_benign_updates,+ value,f2d0ca26af7b8c86,1,1,1,1.0,489.944
+2,culprit_then_benign_updates-01,culprit_then_benign_updates,+ anomaly,f2d0ca26af7b8c86,1,1,1,1.0,477.475
+2,culprit_then_benign_updates-01,culprit_then_benign_updates,+ risk / full,f2d0ca26af7b8c86,1,1,1,1.0,408.941
+2,culprit_then_benign_updates-02,culprit_then_benign_updates,recency only,e8d8ec325ee0b755,1,1,1,1.0,429.988
+2,culprit_then_benign_updates-02,culprit_then_benign_updates,+ value,e8d8ec325ee0b755,1,1,1,1.0,465.559
+2,culprit_then_benign_updates-02,culprit_then_benign_updates,+ anomaly,e8d8ec325ee0b755,1,1,1,1.0,415.738
+2,culprit_then_benign_updates-02,culprit_then_benign_updates,+ risk / full,e8d8ec325ee0b755,1,1,1,1.0,467.473
+2,culprit_then_benign_updates-03,culprit_then_benign_updates,recency only,2e8cbc47b4b19e25,1,1,1,1.0,493.905
+2,culprit_then_benign_updates-03,culprit_then_benign_updates,+ value,2e8cbc47b4b19e25,1,1,1,1.0,407.755
+2,culprit_then_benign_updates-03,culprit_then_benign_updates,+ anomaly,2e8cbc47b4b19e25,1,1,1,1.0,481.603
+2,culprit_then_benign_updates-03,culprit_then_benign_updates,+ risk / full,2e8cbc47b4b19e25,1,1,1,1.0,457.18
+2,culprit_then_benign_updates-04,culprit_then_benign_updates,recency only,c312ea3689bcdf6e,1,1,1,1.0,559.073
+2,culprit_then_benign_updates-04,culprit_then_benign_updates,+ value,c312ea3689bcdf6e,1,1,1,1.0,554.102
+2,culprit_then_benign_updates-04,culprit_then_benign_updates,+ anomaly,c312ea3689bcdf6e,1,1,1,1.0,521.012
+2,culprit_then_benign_updates-04,culprit_then_benign_updates,+ risk / full,c312ea3689bcdf6e,1,1,1,1.0,1188.708
+2,culprit_then_benign_updates-05,culprit_then_benign_updates,recency only,fcd127d74a809828,1,1,1,1.0,405.078
+2,culprit_then_benign_updates-05,culprit_then_benign_updates,+ value,fcd127d74a809828,1,1,1,1.0,462.531
+2,culprit_then_benign_updates-05,culprit_then_benign_updates,+ anomaly,fcd127d74a809828,1,1,1,1.0,492.343
+2,culprit_then_benign_updates-05,culprit_then_benign_updates,+ risk / full,fcd127d74a809828,1,1,1,1.0,487.356
+2,decoy_other_rows-01,decoy_other_rows,recency only,174c67261e324ec5,1,1,1,1.0,505.459
+2,decoy_other_rows-01,decoy_other_rows,+ value,174c67261e324ec5,1,1,1,1.0,406.041
+2,decoy_other_rows-01,decoy_other_rows,+ anomaly,174c67261e324ec5,1,1,1,1.0,467.373
+2,decoy_other_rows-01,decoy_other_rows,+ risk / full,174c67261e324ec5,1,1,1,1.0,407.885
+2,decoy_other_rows-02,decoy_other_rows,recency only,1c9e7bf61e3533bf,1,1,1,1.0,1208.821
+2,decoy_other_rows-02,decoy_other_rows,+ value,1c9e7bf61e3533bf,1,1,1,1.0,423.61
+2,decoy_other_rows-02,decoy_other_rows,+ anomaly,1c9e7bf61e3533bf,1,1,1,1.0,460.885
+2,decoy_other_rows-02,decoy_other_rows,+ risk / full,1c9e7bf61e3533bf,1,1,1,1.0,475.46
+2,decoy_other_rows-03,decoy_other_rows,recency only,7c89917dd6920d6b,1,1,1,1.0,550.206
+2,decoy_other_rows-03,decoy_other_rows,+ value,7c89917dd6920d6b,1,1,1,1.0,465.566
+2,decoy_other_rows-03,decoy_other_rows,+ anomaly,7c89917dd6920d6b,1,1,1,1.0,533.508
+2,decoy_other_rows-03,decoy_other_rows,+ risk / full,7c89917dd6920d6b,1,1,1,1.0,432.03
+2,decoy_other_rows-04,decoy_other_rows,recency only,607c6fe66a8197ba,1,1,1,1.0,424.863
+2,decoy_other_rows-04,decoy_other_rows,+ value,607c6fe66a8197ba,1,1,1,1.0,471.56
+2,decoy_other_rows-04,decoy_other_rows,+ anomaly,607c6fe66a8197ba,1,1,1,1.0,633.268
+2,decoy_other_rows-04,decoy_other_rows,+ risk / full,607c6fe66a8197ba,1,1,1,1.0,480.039
+2,decoy_other_rows-05,decoy_other_rows,recency only,aa918e637b8a1b10,1,1,1,1.0,475.836
+2,decoy_other_rows-05,decoy_other_rows,+ value,aa918e637b8a1b10,1,1,1,1.0,476.574
+2,decoy_other_rows-05,decoy_other_rows,+ anomaly,aa918e637b8a1b10,1,1,1,1.0,522.98
+2,decoy_other_rows-05,decoy_other_rows,+ risk / full,aa918e637b8a1b10,1,1,1,1.0,441.146
+2,no_where_bulk_update-01,no_where_bulk_update,recency only,e143d4818f3ce4ad,1,1,1,1.0,519.686
+2,no_where_bulk_update-01,no_where_bulk_update,+ value,e143d4818f3ce4ad,1,1,1,1.0,464.383
+2,no_where_bulk_update-01,no_where_bulk_update,+ anomaly,e143d4818f3ce4ad,1,1,1,1.0,409.414
+2,no_where_bulk_update-01,no_where_bulk_update,+ risk / full,e143d4818f3ce4ad,1,1,1,1.0,466.497
+2,no_where_bulk_update-02,no_where_bulk_update,recency only,8c590a2e85c6bf65,1,1,1,1.0,316.803
+2,no_where_bulk_update-02,no_where_bulk_update,+ value,8c590a2e85c6bf65,1,1,1,1.0,344.267
+2,no_where_bulk_update-02,no_where_bulk_update,+ anomaly,8c590a2e85c6bf65,1,1,1,1.0,380.779
+2,no_where_bulk_update-02,no_where_bulk_update,+ risk / full,8c590a2e85c6bf65,1,1,1,1.0,369.355
+2,no_where_bulk_update-03,no_where_bulk_update,recency only,49ed4b22bd702e1c,1,1,1,1.0,422.665
+2,no_where_bulk_update-03,no_where_bulk_update,+ value,49ed4b22bd702e1c,1,1,1,1.0,429.275
+2,no_where_bulk_update-03,no_where_bulk_update,+ anomaly,49ed4b22bd702e1c,1,1,1,1.0,373.693
+2,no_where_bulk_update-03,no_where_bulk_update,+ risk / full,49ed4b22bd702e1c,1,1,1,1.0,410.13
+2,no_where_bulk_update-04,no_where_bulk_update,recency only,2f3e836a33bc2b40,1,1,1,1.0,528.873
+2,no_where_bulk_update-04,no_where_bulk_update,+ value,2f3e836a33bc2b40,1,1,1,1.0,428.595
+2,no_where_bulk_update-04,no_where_bulk_update,+ anomaly,2f3e836a33bc2b40,1,1,1,1.0,490.355
+2,no_where_bulk_update-04,no_where_bulk_update,+ risk / full,2f3e836a33bc2b40,1,1,1,1.0,391.803
+2,no_where_bulk_update-05,no_where_bulk_update,recency only,8f538c67ab4b0047,1,1,1,1.0,391.737
+2,no_where_bulk_update-05,no_where_bulk_update,+ value,8f538c67ab4b0047,1,1,1,1.0,420.396
+2,no_where_bulk_update-05,no_where_bulk_update,+ anomaly,8f538c67ab4b0047,1,1,1,1.0,478.391
+2,no_where_bulk_update-05,no_where_bulk_update,+ risk / full,8f538c67ab4b0047,1,1,1,1.0,487.77
+2,delete_culprit-01,delete_culprit,recency only,ca5a2578fcc2c6d3,1,1,1,1.0,407.506
+2,delete_culprit-01,delete_culprit,+ value,ca5a2578fcc2c6d3,1,1,1,1.0,406.526
+2,delete_culprit-01,delete_culprit,+ anomaly,ca5a2578fcc2c6d3,1,1,1,1.0,406.28
+2,delete_culprit-01,delete_culprit,+ risk / full,ca5a2578fcc2c6d3,1,1,1,1.0,361.247
+2,delete_culprit-02,delete_culprit,recency only,1e620b6328ebf293,1,1,1,1.0,399.297
+2,delete_culprit-02,delete_culprit,+ value,1e620b6328ebf293,1,1,1,1.0,467.841
+2,delete_culprit-02,delete_culprit,+ anomaly,1e620b6328ebf293,1,1,1,1.0,485.171
+2,delete_culprit-02,delete_culprit,+ risk / full,1e620b6328ebf293,1,1,1,1.0,405.949
+2,delete_culprit-03,delete_culprit,recency only,70e9970502f16328,1,1,1,1.0,491.918
+2,delete_culprit-03,delete_culprit,+ value,70e9970502f16328,1,1,1,1.0,454.299
+2,delete_culprit-03,delete_culprit,+ anomaly,70e9970502f16328,1,1,1,1.0,436.197
+2,delete_culprit-03,delete_culprit,+ risk / full,70e9970502f16328,1,1,1,1.0,483.694
+2,delete_culprit-04,delete_culprit,recency only,01dc304e9efaf0eb,1,1,1,1.0,392.23
+2,delete_culprit-04,delete_culprit,+ value,01dc304e9efaf0eb,1,1,1,1.0,365.466
+2,delete_culprit-04,delete_culprit,+ anomaly,01dc304e9efaf0eb,1,1,1,1.0,461.766
+2,delete_culprit-04,delete_culprit,+ risk / full,01dc304e9efaf0eb,1,1,1,1.0,501.391
+2,delete_culprit-05,delete_culprit,recency only,ac1fa3ec130cb48a,1,1,1,1.0,533.082
+2,delete_culprit-05,delete_culprit,+ value,ac1fa3ec130cb48a,1,1,1,1.0,392.081
+2,delete_culprit-05,delete_culprit,+ anomaly,ac1fa3ec130cb48a,1,1,1,1.0,447.86
+2,delete_culprit-05,delete_culprit,+ risk / full,ac1fa3ec130cb48a,1,1,1,1.0,489.116
+2,multi_agent_close_writes-01,multi_agent_close_writes,recency only,6fd258b760b60991,1,1,1,1.0,685.564
+2,multi_agent_close_writes-01,multi_agent_close_writes,+ value,6fd258b760b60991,1,1,1,1.0,443.277
+2,multi_agent_close_writes-01,multi_agent_close_writes,+ anomaly,6fd258b760b60991,1,1,1,1.0,525.248
+2,multi_agent_close_writes-01,multi_agent_close_writes,+ risk / full,6fd258b760b60991,1,1,1,1.0,441.661
+2,multi_agent_close_writes-02,multi_agent_close_writes,recency only,22f71dd5696f5938,1,1,1,1.0,510.798
+2,multi_agent_close_writes-02,multi_agent_close_writes,+ value,22f71dd5696f5938,1,1,1,1.0,554.387
+2,multi_agent_close_writes-02,multi_agent_close_writes,+ anomaly,22f71dd5696f5938,1,1,1,1.0,399.206
+2,multi_agent_close_writes-02,multi_agent_close_writes,+ risk / full,22f71dd5696f5938,1,1,1,1.0,392.945
+2,multi_agent_close_writes-03,multi_agent_close_writes,recency only,e80efdd166a755fb,1,1,1,1.0,496.429
+2,multi_agent_close_writes-03,multi_agent_close_writes,+ value,e80efdd166a755fb,1,1,1,1.0,398.763
+2,multi_agent_close_writes-03,multi_agent_close_writes,+ anomaly,e80efdd166a755fb,1,1,1,1.0,586.16
+2,multi_agent_close_writes-03,multi_agent_close_writes,+ risk / full,e80efdd166a755fb,1,1,1,1.0,470.079
+2,multi_agent_close_writes-04,multi_agent_close_writes,recency only,38a1e44135fba0c1,1,1,1,1.0,388.015
+2,multi_agent_close_writes-04,multi_agent_close_writes,+ value,38a1e44135fba0c1,1,1,1,1.0,981.039
+2,multi_agent_close_writes-04,multi_agent_close_writes,+ anomaly,38a1e44135fba0c1,1,1,1,1.0,523.423
+2,multi_agent_close_writes-04,multi_agent_close_writes,+ risk / full,38a1e44135fba0c1,1,1,1,1.0,487.942
+2,multi_agent_close_writes-05,multi_agent_close_writes,recency only,7190ca6abda028ac,1,1,1,1.0,467.972
+2,multi_agent_close_writes-05,multi_agent_close_writes,+ value,7190ca6abda028ac,1,1,1,1.0,457.117
+2,multi_agent_close_writes-05,multi_agent_close_writes,+ anomaly,7190ca6abda028ac,1,1,1,1.0,470.12
+2,multi_agent_close_writes-05,multi_agent_close_writes,+ risk / full,7190ca6abda028ac,1,1,1,1.0,502.693
+2,corruption_propagated_downstream-01,corruption_propagated_downstream,recency only,83c91ecac886c2ce,1,1,1,1.0,195.147
+2,corruption_propagated_downstream-01,corruption_propagated_downstream,+ value,83c91ecac886c2ce,1,1,1,1.0,301.795
+2,corruption_propagated_downstream-01,corruption_propagated_downstream,+ anomaly,83c91ecac886c2ce,1,1,1,1.0,285.381
+2,corruption_propagated_downstream-01,corruption_propagated_downstream,+ risk / full,83c91ecac886c2ce,1,1,1,1.0,351.337
+2,corruption_propagated_downstream-02,corruption_propagated_downstream,recency only,1b81075389a12884,1,1,1,1.0,873.048
+2,corruption_propagated_downstream-02,corruption_propagated_downstream,+ value,1b81075389a12884,1,1,1,1.0,363.363
+2,corruption_propagated_downstream-02,corruption_propagated_downstream,+ anomaly,1b81075389a12884,1,1,1,1.0,296.522
+2,corruption_propagated_downstream-02,corruption_propagated_downstream,+ risk / full,1b81075389a12884,1,1,1,1.0,345.419
+2,corruption_propagated_downstream-03,corruption_propagated_downstream,recency only,d8984dd4809ad4f0,1,1,1,1.0,286.623
+2,corruption_propagated_downstream-03,corruption_propagated_downstream,+ value,d8984dd4809ad4f0,1,1,1,1.0,275.881
+2,corruption_propagated_downstream-03,corruption_propagated_downstream,+ anomaly,d8984dd4809ad4f0,1,1,1,1.0,314.003
+2,corruption_propagated_downstream-03,corruption_propagated_downstream,+ risk / full,d8984dd4809ad4f0,1,1,1,1.0,324.119
+2,corruption_propagated_downstream-04,corruption_propagated_downstream,recency only,29c60eba777687f5,1,1,1,1.0,322.169
+2,corruption_propagated_downstream-04,corruption_propagated_downstream,+ value,29c60eba777687f5,1,1,1,1.0,328.479
+2,corruption_propagated_downstream-04,corruption_propagated_downstream,+ anomaly,29c60eba777687f5,1,1,1,1.0,310.741
+2,corruption_propagated_downstream-04,corruption_propagated_downstream,+ risk / full,29c60eba777687f5,1,1,1,1.0,408.762
+2,corruption_propagated_downstream-05,corruption_propagated_downstream,recency only,4340531628154b6e,1,1,1,1.0,1204.274
+2,corruption_propagated_downstream-05,corruption_propagated_downstream,+ value,4340531628154b6e,1,1,1,1.0,327.168
+2,corruption_propagated_downstream-05,corruption_propagated_downstream,+ anomaly,4340531628154b6e,1,1,1,1.0,338.745
+2,corruption_propagated_downstream-05,corruption_propagated_downstream,+ risk / full,4340531628154b6e,1,1,1,1.0,296.262
+2,culprit_not_latest-01,culprit_not_latest,recency only,a6e2ae28bfa445c3,3,0,1,0.3333333333333333,492.81
+2,culprit_not_latest-01,culprit_not_latest,+ value,a6e2ae28bfa445c3,1,1,1,1.0,415.336
+2,culprit_not_latest-01,culprit_not_latest,+ anomaly,a6e2ae28bfa445c3,1,1,1,1.0,518.504
+2,culprit_not_latest-01,culprit_not_latest,+ risk / full,a6e2ae28bfa445c3,1,1,1,1.0,587.503
+2,culprit_not_latest-02,culprit_not_latest,recency only,0bd05b0508d2f61e,3,0,1,0.3333333333333333,495.593
+2,culprit_not_latest-02,culprit_not_latest,+ value,0bd05b0508d2f61e,1,1,1,1.0,427.894
+2,culprit_not_latest-02,culprit_not_latest,+ anomaly,0bd05b0508d2f61e,1,1,1,1.0,464.739
+2,culprit_not_latest-02,culprit_not_latest,+ risk / full,0bd05b0508d2f61e,1,1,1,1.0,476.655
+2,culprit_not_latest-03,culprit_not_latest,recency only,8a1256c0d1e62336,3,0,1,0.3333333333333333,507.788
+2,culprit_not_latest-03,culprit_not_latest,+ value,8a1256c0d1e62336,1,1,1,1.0,401.99
+2,culprit_not_latest-03,culprit_not_latest,+ anomaly,8a1256c0d1e62336,1,1,1,1.0,409.012
+2,culprit_not_latest-03,culprit_not_latest,+ risk / full,8a1256c0d1e62336,1,1,1,1.0,390.189
+2,culprit_not_latest-04,culprit_not_latest,recency only,1002203f3d0a7c50,3,0,1,0.3333333333333333,427.172
+2,culprit_not_latest-04,culprit_not_latest,+ value,1002203f3d0a7c50,1,1,1,1.0,475.801
+2,culprit_not_latest-04,culprit_not_latest,+ anomaly,1002203f3d0a7c50,1,1,1,1.0,478.374
+2,culprit_not_latest-04,culprit_not_latest,+ risk / full,1002203f3d0a7c50,1,1,1,1.0,393.915
+2,culprit_not_latest-05,culprit_not_latest,recency only,fb2f272db271caaa,3,0,1,0.3333333333333333,557.536
+2,culprit_not_latest-05,culprit_not_latest,+ value,fb2f272db271caaa,1,1,1,1.0,1043.187
+2,culprit_not_latest-05,culprit_not_latest,+ anomaly,fb2f272db271caaa,1,1,1,1.0,546.228
+2,culprit_not_latest-05,culprit_not_latest,+ risk / full,fb2f272db271caaa,1,1,1,1.0,416.317
+2,same_value_decoy-01,same_value_decoy,recency only,bd068f52bf41e895,2,0,1,0.5,436.689
+2,same_value_decoy-01,same_value_decoy,+ value,bd068f52bf41e895,1,1,1,1.0,383.214
+2,same_value_decoy-01,same_value_decoy,+ anomaly,bd068f52bf41e895,1,1,1,1.0,479.672
+2,same_value_decoy-01,same_value_decoy,+ risk / full,bd068f52bf41e895,1,1,1,1.0,405.677
+2,same_value_decoy-02,same_value_decoy,recency only,e40c15f17fb02075,2,0,1,0.5,487.261
+2,same_value_decoy-02,same_value_decoy,+ value,e40c15f17fb02075,1,1,1,1.0,484.632
+2,same_value_decoy-02,same_value_decoy,+ anomaly,e40c15f17fb02075,1,1,1,1.0,447.075
+2,same_value_decoy-02,same_value_decoy,+ risk / full,e40c15f17fb02075,1,1,1,1.0,508.173
+2,same_value_decoy-03,same_value_decoy,recency only,57c8d29188126c79,2,0,1,0.5,424.434
+2,same_value_decoy-03,same_value_decoy,+ value,57c8d29188126c79,1,1,1,1.0,473.172
+2,same_value_decoy-03,same_value_decoy,+ anomaly,57c8d29188126c79,1,1,1,1.0,401.3
+2,same_value_decoy-03,same_value_decoy,+ risk / full,57c8d29188126c79,1,1,1,1.0,477.968
+2,same_value_decoy-04,same_value_decoy,recency only,6bed8ddbda1e531c,2,0,1,0.5,438.084
+2,same_value_decoy-04,same_value_decoy,+ value,6bed8ddbda1e531c,1,1,1,1.0,488.939
+2,same_value_decoy-04,same_value_decoy,+ anomaly,6bed8ddbda1e531c,1,1,1,1.0,423.037
+2,same_value_decoy-04,same_value_decoy,+ risk / full,6bed8ddbda1e531c,1,1,1,1.0,410.518
+2,same_value_decoy-05,same_value_decoy,recency only,029da0e3f75b5a21,2,0,1,0.5,354.232
+2,same_value_decoy-05,same_value_decoy,+ value,029da0e3f75b5a21,1,1,1,1.0,392.525
+2,same_value_decoy-05,same_value_decoy,+ anomaly,029da0e3f75b5a21,1,1,1,1.0,945.31
+2,same_value_decoy-05,same_value_decoy,+ risk / full,029da0e3f75b5a21,1,1,1,1.0,606.179
+2,computed_update-01,computed_update,recency only,06193d603e951796,1,1,1,1.0,487.55
+2,computed_update-01,computed_update,+ value,06193d603e951796,1,1,1,1.0,489.229
+2,computed_update-01,computed_update,+ anomaly,06193d603e951796,1,1,1,1.0,416.162
+2,computed_update-01,computed_update,+ risk / full,06193d603e951796,1,1,1,1.0,377.973
+2,computed_update-02,computed_update,recency only,8e08194e25296809,1,1,1,1.0,486.323
+2,computed_update-02,computed_update,+ value,8e08194e25296809,1,1,1,1.0,400.758
+2,computed_update-02,computed_update,+ anomaly,8e08194e25296809,1,1,1,1.0,402.619
+2,computed_update-02,computed_update,+ risk / full,8e08194e25296809,1,1,1,1.0,482.56
+2,computed_update-03,computed_update,recency only,e2a3ed91379b19b6,1,1,1,1.0,517.012
+2,computed_update-03,computed_update,+ value,e2a3ed91379b19b6,1,1,1,1.0,1106.887
+2,computed_update-03,computed_update,+ anomaly,e2a3ed91379b19b6,1,1,1,1.0,471.811
+2,computed_update-03,computed_update,+ risk / full,e2a3ed91379b19b6,1,1,1,1.0,520.116
+2,computed_update-04,computed_update,recency only,de7c92bf67e29bc0,1,1,1,1.0,503.875
+2,computed_update-04,computed_update,+ value,de7c92bf67e29bc0,1,1,1,1.0,477.862
+2,computed_update-04,computed_update,+ anomaly,de7c92bf67e29bc0,1,1,1,1.0,471.217
+2,computed_update-04,computed_update,+ risk / full,de7c92bf67e29bc0,1,1,1,1.0,409.778
+2,computed_update-05,computed_update,recency only,eea8ea9df9bb69e0,1,1,1,1.0,500.709
+2,computed_update-05,computed_update,+ value,eea8ea9df9bb69e0,1,1,1,1.0,490.698
+2,computed_update-05,computed_update,+ anomaly,eea8ea9df9bb69e0,1,1,1,1.0,478.502
+2,computed_update-05,computed_update,+ risk / full,eea8ea9df9bb69e0,1,1,1,1.0,435.715
+2,no_observed_value-01,no_observed_value,recency only,92bf222aa710ce01,1,1,1,1.0,1296.219
+2,no_observed_value-01,no_observed_value,+ value,92bf222aa710ce01,1,1,1,1.0,489.679
+2,no_observed_value-01,no_observed_value,+ anomaly,92bf222aa710ce01,1,1,1,1.0,514.924
+2,no_observed_value-01,no_observed_value,+ risk / full,92bf222aa710ce01,1,1,1,1.0,445.611
+2,no_observed_value-02,no_observed_value,recency only,de55f89d91c1b065,1,1,1,1.0,514.046
+2,no_observed_value-02,no_observed_value,+ value,de55f89d91c1b065,1,1,1,1.0,412.149
+2,no_observed_value-02,no_observed_value,+ anomaly,de55f89d91c1b065,1,1,1,1.0,492.596
+2,no_observed_value-02,no_observed_value,+ risk / full,de55f89d91c1b065,1,1,1,1.0,518.428
+2,no_observed_value-03,no_observed_value,recency only,72fc12e6e2541739,1,1,1,1.0,490.338
+2,no_observed_value-03,no_observed_value,+ value,72fc12e6e2541739,1,1,1,1.0,467.588
+2,no_observed_value-03,no_observed_value,+ anomaly,72fc12e6e2541739,1,1,1,1.0,483.514
+2,no_observed_value-03,no_observed_value,+ risk / full,72fc12e6e2541739,1,1,1,1.0,415.35
+2,no_observed_value-04,no_observed_value,recency only,93b8a7106394419d,1,1,1,1.0,349.819
+2,no_observed_value-04,no_observed_value,+ value,93b8a7106394419d,1,1,1,1.0,406.655
+2,no_observed_value-04,no_observed_value,+ anomaly,93b8a7106394419d,1,1,1,1.0,483.944
+2,no_observed_value-04,no_observed_value,+ risk / full,93b8a7106394419d,1,1,1,1.0,539.615
+2,no_observed_value-05,no_observed_value,recency only,69553ae436a88b1a,1,1,1,1.0,424.019
+2,no_observed_value-05,no_observed_value,+ value,69553ae436a88b1a,1,1,1,1.0,413.236
+2,no_observed_value-05,no_observed_value,+ anomaly,69553ae436a88b1a,1,1,1,1.0,479.562
+2,no_observed_value-05,no_observed_value,+ risk / full,69553ae436a88b1a,1,1,1,1.0,411.297

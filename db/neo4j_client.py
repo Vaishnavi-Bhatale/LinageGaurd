@@ -76,6 +76,38 @@ MATCH (q:Query {id: $qid}), (c:Column {table_name: $table})
 MERGE (q)-[:MODIFIES]->(c)
 """
 
+_ADD_QUERIES = """
+UNWIND $queries AS item
+MERGE (a:Agent {id: item.agent_id})
+MERGE (q:Query {id: item.qid})
+  ON CREATE SET q.raw_sql = item.raw_sql,
+                q.operation = item.operation,
+                q.timestamp = item.ts,
+                q.agent_id = item.agent_id,
+                q.where_clause = item.where_clause
+MERGE (a)-[:EXECUTED]->(q)
+MERGE (t:Table {name: item.table})
+MERGE (q)-[:TOUCHES]->(t)
+WITH q, t, item
+FOREACH (col IN item.columns |
+  MERGE (c:Column {fqn: item.table + '.' + col})
+    ON CREATE SET c.name = col, c.table_name = item.table
+  MERGE (t)-[:HAS_COLUMN]->(c)
+  FOREACH (_ IN CASE WHEN item.operation = 'SELECT' THEN [1] ELSE [] END |
+    MERGE (q)-[:READS]->(c)
+  )
+  FOREACH (_ IN CASE WHEN item.operation = 'SELECT' THEN [] ELSE [1] END |
+    MERGE (q)-[:MODIFIES]->(c)
+  )
+)
+WITH q, item
+OPTIONAL MATCH (c:Column {table_name: item.table})
+WITH q, item, collect(c) AS table_columns
+FOREACH (column IN CASE WHEN item.operation = 'DELETE' THEN table_columns ELSE [] END |
+  MERGE (q)-[:MODIFIES]->(column)
+)
+"""
+
 
 def _query_id(raw_sql, agent_id, ts):
     key = f"{raw_sql}|{agent_id}|{ts.isoformat()}"
@@ -112,6 +144,35 @@ def add_query_to_graph(raw_sql, operation, table, columns,
 
     print(f"Added query {qid} ({agent_id}): {operation} on {table}, columns: {columns}")
     return qid
+
+
+def add_queries_to_graph(queries):
+    """Write multiple queries in one transaction and return their Query ids."""
+    records = []
+    for query in queries:
+        timestamp = query.get("timestamp") or datetime.now(timezone.utc)
+        record = {
+            "agent_id": query.get("agent_id", "unknown"),
+            "raw_sql": query["raw_sql"],
+            "operation": query["operation"],
+            "table": query["table"],
+            "columns": list(query.get("columns") or []),
+            "where_clause": query.get("where_clause"),
+            "ts": timestamp,
+        }
+        record["qid"] = _query_id(
+            record["raw_sql"], record["agent_id"], timestamp
+        )
+        records.append(record)
+
+    if not records:
+        return []
+
+    with driver.session() as session:
+        session.execute_write(
+            lambda tx: tx.run(_ADD_QUERIES, queries=records).consume()
+        )
+    return [record["qid"] for record in records]
 
 
 def ensure_has_column_edges():

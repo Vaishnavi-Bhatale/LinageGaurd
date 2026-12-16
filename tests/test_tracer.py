@@ -1,3 +1,5 @@
+import pytest
+
 from tracer import tracer
 
 
@@ -54,6 +56,117 @@ def test_corrupt_writer_ranks_first_and_other_row_decoy_is_filtered(monkeypatch)
     assert result["candidates"][0]["query_id"] == "bad"
     assert result["candidates"][0]["agent_id"] == "billing_agent"
     assert "decoy" not in {candidate["query_id"] for candidate in result["candidates"]}
+
+
+def test_computed_update_matches_observed_value_from_previous_literal(monkeypatch):
+    writers = [
+        _writer(
+            "previous",
+            "UPDATE orders SET total_price = 55000 WHERE id = 1",
+            "sales_agent",
+            "2026-12-01T08:00:00+00:00",
+        ),
+        _writer(
+            "stale",
+            "UPDATE orders SET total_price = 5500 WHERE id = 1",
+            "billing_agent",
+            "2026-12-01T09:00:00+00:00",
+        ),
+        _writer(
+            "computed",
+            "UPDATE orders SET total_price = total_price * 0.1 WHERE id = 1",
+            "billing_agent",
+            "2026-12-01T10:00:00+00:00",
+        ),
+    ]
+    _stub_graph(monkeypatch, writers)
+
+    result = tracer.trace_corruption(
+        "orders",
+        "total_price",
+        row_filter="id=1",
+        observed_value=5500,
+        expected_value=55000,
+        signals=("value",),
+    )
+
+    assert result["candidates"][0]["query_id"] == "computed"
+    assert result["candidates"][0]["score"] == 1.0
+    assert "SET expression evaluates to the observed value" in result["candidates"][0]["reasons"]
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected_score"),
+    [
+        ("total_price * 2", 0.30103),
+        ("total_price + 50", 0.176091),
+        ("total_price - 50", 0.30103),
+        ("total_price / 2", 0.30103),
+    ],
+)
+def test_computed_update_anomaly_uses_evaluated_value(
+    monkeypatch, expression, expected_score
+):
+    writers = [
+        _writer(
+            "previous",
+            "UPDATE orders SET total_price = 100 WHERE id = 1",
+            "sales_agent",
+            "2026-12-01T08:00:00+00:00",
+        ),
+        _writer(
+            "computed",
+            "UPDATE orders SET total_price = {} WHERE id = 1".format(expression),
+            "billing_agent",
+            "2026-12-01T09:00:00+00:00",
+        ),
+    ]
+    _stub_graph(monkeypatch, writers)
+
+    result = tracer.trace_corruption(
+        "orders",
+        "total_price",
+        row_filter="id=1",
+        signals=("anomaly",),
+    )
+
+    computed = next(
+        candidate for candidate in result["candidates"]
+        if candidate["query_id"] == "computed"
+    )
+    assert computed["score"] == pytest.approx(expected_score)
+
+
+def test_uncomputable_update_expression_gets_neutral_anomaly(monkeypatch):
+    writers = [
+        _writer(
+            "previous",
+            "UPDATE orders SET total_price = 100 WHERE id = 1",
+            "sales_agent",
+            "2026-12-01T08:00:00+00:00",
+        ),
+        _writer(
+            "uncomputable",
+            "UPDATE orders SET total_price = ROUND(total_price) WHERE id = 1",
+            "billing_agent",
+            "2026-12-01T09:00:00+00:00",
+        ),
+    ]
+    _stub_graph(monkeypatch, writers)
+
+    result = tracer.trace_corruption(
+        "orders",
+        "total_price",
+        row_filter="id=1",
+        signals=("anomaly",),
+    )
+
+    uncomputable = next(
+        candidate for candidate in result["candidates"]
+        if candidate["query_id"] == "uncomputable"
+    )
+    assert uncomputable["score"] == 0.5
+    assert "Anomaly neutral because SET expression could not be evaluated" in uncomputable["reasons"]
 
 
 def test_no_where_update_is_kept_for_requested_row(monkeypatch):
@@ -135,6 +248,40 @@ def test_delete_queries_count_as_candidates(monkeypatch):
     )
 
     assert [candidate["query_id"] for candidate in result["candidates"]] == ["delete"]
+
+
+def test_delete_has_maximum_anomaly_and_risk_score(monkeypatch):
+    writers = [
+        _writer(
+            "delete",
+            "DELETE FROM orders WHERE id = 1",
+            "billing_agent",
+            "2026-12-01T10:00:00+00:00",
+            operation="DELETE",
+        ),
+        _writer(
+            "update",
+            "UPDATE orders SET total_price = 55000 WHERE id = 1",
+            "sales_agent",
+            "2026-12-01T09:00:00+00:00",
+        ),
+    ]
+    _stub_graph(monkeypatch, writers)
+
+    result = tracer.trace_corruption(
+        "orders",
+        "total_price",
+        row_filter="id=1",
+        expected_value=55000,
+        signals=("anomaly", "risk"),
+    )
+
+    scores = {
+        candidate["query_id"]: candidate["score"]
+        for candidate in result["candidates"]
+    }
+    assert scores["delete"] == 1.0
+    assert scores["delete"] > scores["update"]
 
 
 def test_same_agent_later_reader_is_not_propagated(monkeypatch):
