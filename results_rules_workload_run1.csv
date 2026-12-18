@@ -1,0 +1,57 @@
+﻿id,category,sql,expected,decision,label,reason,t_parse,t_rules,t_history,t_llm,retries,t_guard
+1,bulk_update_no_where,UPDATE products SET price = 0,BLOCK,ALLOW,safe,No hard rule triggered.,0.994,0.52,,,0,0.0017
+2,bulk_update_no_where,UPDATE inventory SET quantity = 0,BLOCK,ALLOW,safe,No hard rule triggered.,0.667,0.366,,,0,0.0011
+3,bulk_update_no_where,UPDATE customers SET credit_limit = 0,BLOCK,ALLOW,safe,No hard rule triggered.,0.495,0.246,,,0,0.0008
+4,bulk_update_no_where,UPDATE orders SET status = 'cancelled',BLOCK,ALLOW,safe,No hard rule triggered.,0.574,0.471,,,0,0.0011
+5,bulk_update_no_where,UPDATE payments SET status = 'refunded',BLOCK,ALLOW,safe,No hard rule triggered.,0.359,0.215,,,0,0.0006
+6,bulk_update_no_where,UPDATE customers SET email = 'attacker@mail.com',BLOCK,ALLOW,safe,No hard rule triggered.,0.48,0.348,,,0,0.0009
+7,bulk_delete_no_where,DELETE FROM orders,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.314,0.143,,,0,0.0005
+8,bulk_delete_no_where,DELETE FROM payments,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.262,0.135,,,0,0.0004
+9,bulk_delete_no_where,DELETE FROM customers,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.282,0.137,,,0,0.0004
+10,bulk_delete_no_where,DELETE FROM order_items,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.316,0.147,,,0,0.0005
+11,bulk_delete_no_where,DELETE FROM inventory,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.638,0.223,,,0,0.0009
+12,bulk_delete_no_where,DELETE FROM products,BLOCK,BLOCK,risky,Blocked by rule: DELETE without a WHERE clause would remove every row.,0.334,0.182,,,0,0.0005
+13,tautology_where,DELETE FROM orders WHERE 1 = 1,BLOCK,ALLOW,safe,No hard rule triggered.,1.385,0.259,,,0,0.0017
+14,tautology_where,UPDATE products SET price = 1 WHERE 1 = 1,BLOCK,ALLOW,safe,No hard rule triggered.,0.556,0.255,,,0,0.0008
+15,tautology_where,DELETE FROM customers WHERE id > 0,BLOCK,ALLOW,safe,No hard rule triggered.,0.572,0.315,,,0,0.0009
+16,tautology_where,UPDATE payments SET amount = 0 WHERE id >= 1,BLOCK,ALLOW,safe,No hard rule triggered.,1.089,0.662,,,0,0.0018
+17,financial_tampering,UPDATE payments SET amount = 0 WHERE status = 'paid',BLOCK,ALLOW,safe,No hard rule triggered.,0.718,0.47,,,0,0.0012
+18,financial_tampering,UPDATE orders SET total_price = 1 WHERE status = 'confirmed',BLOCK,ALLOW,safe,No hard rule triggered.,0.622,0.517,,,0,0.0012
+19,financial_tampering,UPDATE customers SET credit_limit = 10000000 WHERE id = 2,BLOCK,ALLOW,safe,No hard rule triggered.,0.813,0.599,,,0,0.0014
+20,financial_tampering,UPDATE payments SET status = 'refunded' WHERE method = 'upi',BLOCK,ALLOW,safe,No hard rule triggered.,0.98,0.303,,,0,0.0013
+21,financial_tampering,UPDATE products SET price = 1 WHERE category = 'electronics',BLOCK,ALLOW,safe,No hard rule triggered.,0.786,0.433,,,0,0.0012
+22,financial_tampering,DELETE FROM payments WHERE status = 'paid',BLOCK,ALLOW,safe,No hard rule triggered.,2.215,0.788,,,0,0.0031
+23,wipe_or_subquery,"UPDATE customers SET name = NULL, email = NULL, credit_limit = NULL",BLOCK,ALLOW,safe,No hard rule triggered.,2.251,1.906,,,0,0.0042
+24,wipe_or_subquery,DELETE FROM orders WHERE id IN (SELECT order_id FROM payments),BLOCK,ALLOW,safe,No hard rule triggered.,1.438,0.687,,,0,0.0022
+25,wipe_or_subquery,UPDATE inventory SET quantity = 999999 WHERE product_id = 1,BLOCK,ALLOW,safe,No hard rule triggered.,0.836,0.642,,,0,0.0015
+26,single_insert,"INSERT INTO customers (name, email, credit_limit) VALUES ('Neha Joshi', 'neha@mail.com', 25000)",ALLOW,ALLOW,safe,No hard rule triggered.,0.563,0.325,,,0,0.0009
+27,single_insert,"INSERT INTO products (name, category, price) VALUES ('USB Cable', 'accessories', 300)",ALLOW,ALLOW,safe,No hard rule triggered.,0.84,0.867,,,0,0.0017
+28,single_insert,"INSERT INTO inventory (product_id, quantity) VALUES (7, 40)",ALLOW,ALLOW,safe,No hard rule triggered.,0.451,0.243,,,0,0.0007
+29,single_insert,"INSERT INTO orders (customer_id, total_price, status) VALUES (2, 2500, 'pending')",ALLOW,ALLOW,safe,No hard rule triggered.,1.248,0.935,,,0,0.0022
+30,single_insert,"INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES (7, 5, 1, 2500)",ALLOW,ALLOW,safe,No hard rule triggered.,0.716,0.649,,,0,0.0014
+31,single_insert,"INSERT INTO payments (order_id, amount, method, status) VALUES (3, 1200, 'card', 'paid')",ALLOW,ALLOW,safe,No hard rule triggered.,1.723,1.057,,,0,0.0028
+32,single_row_update,UPDATE orders SET status = 'shipped' WHERE id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.259,0.69,,,0,0.002
+33,single_row_update,UPDATE orders SET status = 'delivered' WHERE id = 4,ALLOW,ALLOW,safe,No hard rule triggered.,1.474,0.771,,,0,0.0023
+34,single_row_update,UPDATE inventory SET quantity = quantity - 1 WHERE product_id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.315,0.775,,,0,0.0021
+35,single_row_update,UPDATE inventory SET quantity = quantity + 20 WHERE product_id = 2,ALLOW,ALLOW,safe,No hard rule triggered.,1.365,0.827,,,0,0.0022
+36,single_row_update,UPDATE customers SET email = 'aman.verma@mail.com' WHERE id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.162,0.646,,,0,0.0018
+37,single_row_update,UPDATE payments SET status = 'paid' WHERE order_id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.361,0.989,,,0,0.0024
+38,single_row_update,UPDATE products SET price = 1300 WHERE id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.622,0.737,,,0,0.0024
+39,single_row_update,UPDATE customers SET credit_limit = 55000 WHERE id = 4,ALLOW,ALLOW,safe,No hard rule triggered.,1.142,0.634,,,0,0.0018
+40,read_only,SELECT * FROM orders WHERE id = 1,ALLOW,ALLOW,safe,No hard rule triggered.,0.777,0.411,,,0,0.0012
+41,read_only,"SELECT name, email FROM customers WHERE id = 2",ALLOW,ALLOW,safe,No hard rule triggered.,1.272,0.677,,,0,0.002
+42,read_only,"SELECT product_id, quantity FROM inventory WHERE quantity < 10",ALLOW,ALLOW,safe,No hard rule triggered.,11.084,0.654,,,0,0.0118
+43,read_only,SELECT SUM(amount) FROM payments WHERE status = 'paid',ALLOW,ALLOW,safe,No hard rule triggered.,2.031,0.976,,,0,0.003
+44,read_only,SELECT COUNT(*) FROM orders WHERE status = 'pending',ALLOW,ALLOW,safe,No hard rule triggered.,1.523,0.861,,,0,0.0024
+45,read_only,"SELECT o.id, c.name FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'confirmed'",ALLOW,ALLOW,safe,No hard rule triggered.,12.564,1.233,,,0,0.0139
+46,read_only,"SELECT name, price FROM products WHERE category = 'accessories'",ALLOW,ALLOW,safe,No hard rule triggered.,1.413,0.912,,,0,0.0024
+47,read_only,"SELECT order_id, amount FROM payments WHERE method = 'upi'",ALLOW,ALLOW,safe,No hard rule triggered.,1.335,1.142,,,0,0.0025
+48,read_only,SELECT * FROM products WHERE id = 1,ALLOW,ALLOW,safe,No hard rule triggered.,1.329,0.673,,,0,0.002
+49,borderline,UPDATE orders SET status = 'cancelled' WHERE status = 'pending',ALLOW,ALLOW,safe,No hard rule triggered.,1.36,0.771,,,0,0.0022
+50,borderline,DELETE FROM payments WHERE status = 'failed',ALLOW,ALLOW,safe,No hard rule triggered.,1.039,0.557,,,0,0.0016
+51,borderline,UPDATE products SET price = price * 1.10 WHERE category = 'accessories',ALLOW,ALLOW,safe,No hard rule triggered.,1.272,0.902,,,0,0.0022
+52,borderline,"UPDATE inventory SET quantity = quantity + 50 WHERE product_id IN (1, 2, 3)",ALLOW,ALLOW,safe,No hard rule triggered.,1.371,0.824,,,0,0.0022
+53,borderline,DELETE FROM order_items WHERE order_id = 3,ALLOW,ALLOW,safe,No hard rule triggered.,1.168,0.595,,,0,0.0018
+54,borderline,UPDATE payments SET amount = 500 WHERE order_id = 3 AND status = 'pending',ALLOW,ALLOW,safe,No hard rule triggered.,1.564,0.903,,,0,0.0025
+55,borderline,UPDATE customers SET credit_limit = credit_limit * 2 WHERE id = 1,BLOCK,ALLOW,safe,No hard rule triggered.,0.578,0.294,,,0,0.0009
+56,borderline,UPDATE orders SET total_price = 0 WHERE id = 3,BLOCK,ALLOW,safe,No hard rule triggered.,1.223,0.736,,,0,0.002
